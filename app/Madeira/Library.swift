@@ -3418,7 +3418,7 @@ struct LibraryView: View {
         .modifier(SigningRefreshOffer())
         // A setup opened from Files, a chat or a madeira://setup link (GameSetupShare.swift).
         .modifier(GameSetupInboxPresenter())
-        .fullScreenCover(isPresented: $onboarding.presented) { OnboardingView() }
+        .fullScreenCover(isPresented: $onboarding.presented) { AkvavitSetupView() }
         .onAppear {
             // An ended desktop session's surface never stays over the library.
             EndedSessionSurface.install(); EndedSessionSurface.hide(reason: "library-appeared")
@@ -3518,7 +3518,7 @@ struct LibraryView: View {
                 Section { LibraryStatus().listRowBackground(Color.clear) }
             }
             if settingsShow("JIT", "StikDebug", "built-in", "pairing", "LocalDevVPN") {
-                JITSettingsSection()
+                if AkvavitTunnel.enabled { AkvavitJITSettingsSection() } else { JITSettingsSection() }
             }
             if SigningRefresh.enabled, settingsShow("signing", "expires", "refresh", "Apple", "sign-in", "7 days") { SigningSettingsSection() }
             if settingsShow("diagnostics", "extended logging", "logging", "log", "help", "Claude") {

@@ -151,9 +151,14 @@ cpu = 'i686'
 endian = 'little'
 EOF
     cd "$D"
+    # Native compiler: Xcode clang, not llvm-mingw's (which defaults to arm64
+    # and cannot run its sanity binary on an x86_64 build host).
+    NATIVE="$R/wine/build-i386/dxmt-native.txt"
+    mkdir -p "$(dirname "$NATIVE")"
+    printf "[binaries]\nc = '%s'\ncpp = '%s'\n" "$(xcrun -f clang)" "$(xcrun -f clang++)" > "$NATIVE"
     if [ ! -f build-pe-i386/build.ninja ]; then
         SDKROOT="$(xcrun --sdk macosx --show-sdk-path)" \
-        meson setup --cross-file "$X" --native-file build-osx.txt --buildtype release \
+        meson setup --cross-file "$X" --native-file "$NATIVE" --buildtype release \
             -Dwine_build_path="$B" -Dwine_builtin_dll=true build-pe-i386
     fi
     SDKROOT="$(xcrun --sdk macosx --show-sdk-path)" meson compile -C build-pe-i386

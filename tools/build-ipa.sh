@@ -15,7 +15,8 @@ command -v brew >/dev/null || die "Homebrew is required: https://brew.sh"
 command -v python3 >/dev/null || die "python3 is required (ships with Xcode command-line tools)."
 
 log "Installing build dependencies"
-brew install cmake ninja meson pkg-config autoconf automake libtool bison flex sevenzip llvm
+brew install cmake ninja meson pkg-config autoconf automake libtool bison flex sevenzip llvm || true  # brew link conflicts on Intel runners
+for d in cmake ninja meson pkg-config autoconf automake libtool bison flex sevenzip llvm; do brew list --versions "$d" >/dev/null || { echo "ERROR: brew dependency $d missing" >&2; exit 1; }; done
 export PATH="$(brew --prefix bison)/bin:$(brew --prefix llvm)/bin:$PATH"
 
 log "Checking out submodules"

@@ -12,7 +12,14 @@ case "${1:-}" in
   vulkan-pe) deps=(meson ninja glslang) ;;
   *) echo "Unknown runtime component: ${1:-}" >&2; exit 2 ;;
 esac
-[ ${#deps[@]} -eq 0 ] || brew install "${deps[@]}"
+# On Intel runners brew can exit non-zero over unrelated `brew link` conflicts
+# (preinstalled Python). Tolerate that, then require every dep to be installed.
+if [ ${#deps[@]} -gt 0 ]; then
+    brew install "${deps[@]}" || true
+    for d in "${deps[@]}"; do
+        brew list --versions "$d" >/dev/null || { echo "ERROR: brew dependency $d is not installed" >&2; exit 1; }
+    done
+fi
 if brew --prefix bison >/dev/null 2>&1; then
     export PATH="$(brew --prefix bison)/bin:$PATH"
 fi

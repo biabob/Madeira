@@ -44,7 +44,13 @@ fi
 
 # The iOS static libraries only consume config.h, the build tools and the
 # widl-generated headers, so build just those instead of every PE module.
-make -C "$WINE/build-macos" -j"$JOBS" tools/all tools/widl/all tools/winebuild/all include/all
+if [[ ${#CROSS[@]} -gt 0 ]]; then
+  # Cross tree: its tools come from build-tools (--with-wine-tools).
+  make -C "$WINE/build-macos" -j"$JOBS" include/all
+  [[ -e "$WINE/build-macos/tools" ]] || ln -s "$WINE/build-tools/tools" "$WINE/build-macos/tools"
+else
+  make -C "$WINE/build-macos" -j"$JOBS" tools/all tools/widl/all tools/winebuild/all include/all
+fi
 
 # Madeira's ntdll iOS build currently includes generated dwrite headers from a
 # directory named build-arm64ec. Configure that tree reproducibly and build only

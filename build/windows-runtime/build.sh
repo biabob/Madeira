@@ -21,6 +21,9 @@ DEST="$R/app/Madeira/vulkan/arm64ec-windows" \
 
 # This repository's DXMT changes (build/dxmt-patches/README.md) go into these DLLs too.
 bash "$R/build/dxmt-patches/apply.sh"
+# Native compiler: Xcode clang, not llvm-mingw's (defaults to arm64).
+NATIVE="$R/wine/dxmt-native.txt"
+printf "[binaries]\nc = '%s'\ncpp = '%s'\n" "$(xcrun -f clang)" "$(xcrun -f clang++)" > "$NATIVE"
 for arch in arm64ec aarch64; do
     W="$R/wine/build-arm64ec"
     [ "$arch" != aarch64 ] || W="$R/wine/build-macos"
@@ -30,7 +33,7 @@ for arch in arm64ec aarch64; do
     # ntdll/winecrt0/dbghelp import libraries are produced by the Wine targets.
     if [ ! -f "$B/build.ninja" ]; then
         SDKROOT="$(xcrun --sdk macosx --show-sdk-path)" meson setup "$B" "$R/dxmt" \
-            --cross-file "$X" --native-file "$R/dxmt/build-osx.txt" --buildtype release \
+            --cross-file "$X" --native-file "$NATIVE" --buildtype release \
             -Dwine_build_path="$W" -Dwine_builtin_dll=true -Denable_nvapi=true
     fi
     SDKROOT="$(xcrun --sdk macosx --show-sdk-path)" meson compile -C "$B" -j "$JOBS"

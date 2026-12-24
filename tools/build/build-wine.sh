@@ -18,7 +18,7 @@ if [[ "$(uname -m)" != "arm64" ]]; then
     mkdir -p "$WINE/build-tools"
     (
       cd "$WINE/build-tools"
-      CC="$(xcrun -f clang)" CXX="$(xcrun -f clang++)" \
+      CC=/usr/bin/clang CXX=/usr/bin/clang++ \
         ../configure --enable-archs="$(uname -m)" --disable-tests --without-x \
         --without-freetype --without-gnutls --without-gstreamer
     )
@@ -26,7 +26,7 @@ if [[ "$(uname -m)" != "arm64" ]]; then
   make -C "$WINE/build-tools" -j"$JOBS" tools/all tools/widl/all tools/winebuild/all \
     tools/wrc/all tools/wmc/all tools/sfnt2fon/all
   CROSS=(--host=aarch64-apple-darwin --with-wine-tools="$WINE/build-tools"
-         CC="$(xcrun -f clang) -arch arm64" CXX="$(xcrun -f clang++) -arch arm64")
+         CC="/usr/bin/clang -arch arm64" CXX="/usr/bin/clang++ -arch arm64")
 fi
 
 # Native macOS build tree. Madeira's iOS unix-side libraries consume config.h,

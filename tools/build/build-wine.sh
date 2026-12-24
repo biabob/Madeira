@@ -8,6 +8,27 @@ export PATH="$MINGW:$PATH"
 
 [[ -x "$WINE/configure" ]] || { echo "ERROR: wine submodule is missing" >&2; exit 1; }
 
+# On an Intel (x86_64) build host, configure the trees as a cross build for
+# arm64 macOS, so config.h and the PE architectures match an Apple Silicon
+# build. Wine's build tools then come from a native x86_64 tools-only tree.
+CROSS=()
+if [[ "$(uname -m)" != "arm64" ]]; then
+  if [[ ! -f "$WINE/build-tools/Makefile" ]]; then
+    echo "Configuring Wine build tools (native $(uname -m))..."
+    mkdir -p "$WINE/build-tools"
+    (
+      cd "$WINE/build-tools"
+      CC="$(xcrun -f clang)" CXX="$(xcrun -f clang++)" \
+        ../configure --enable-archs="$(uname -m)" --disable-tests --without-x \
+        --without-freetype --without-gnutls --without-gstreamer
+    )
+  fi
+  make -C "$WINE/build-tools" -j"$JOBS" tools/all tools/widl/all tools/winebuild/all \
+    tools/wrc/all tools/wmc/all tools/sfnt2fon/all
+  CROSS=(--host=aarch64-apple-darwin --with-wine-tools="$WINE/build-tools"
+         CC="$(xcrun -f clang) -arch arm64" CXX="$(xcrun -f clang++) -arch arm64")
+fi
+
 # Native macOS build tree. Madeira's iOS unix-side libraries consume config.h,
 # generated headers, and host build outputs from here. aarch64 is the native
 # PE architecture used by the tracked Wine/DXMT side.
@@ -17,7 +38,7 @@ if [[ ! -f "$WINE/build-macos/Makefile" ]]; then
   (
     cd "$WINE/build-macos"
     ../configure --enable-archs=aarch64 --disable-tests --without-x \
-      --without-freetype --without-gnutls --enable-winegstreamer
+      --without-freetype --without-gnutls --enable-winegstreamer ${CROSS[@]+"${CROSS[@]}"}
   )
 fi
 
@@ -35,7 +56,7 @@ if [[ ! -f "$WINE/build-arm64ec/Makefile" ]]; then
   (
     cd "$WINE/build-arm64ec"
     ../configure --enable-archs=arm64ec --without-x --disable-tests \
-      --without-freetype --without-gnutls --enable-winegstreamer
+      --without-freetype --without-gnutls --enable-winegstreamer ${CROSS[@]+"${CROSS[@]}"}
   )
 fi
 

@@ -15,9 +15,28 @@ command -v brew >/dev/null || die "Homebrew is required: https://brew.sh"
 command -v python3 >/dev/null || die "python3 is required (ships with Xcode command-line tools)."
 
 log "Installing build dependencies"
-brew install cmake ninja meson pkg-config autoconf automake libtool bison flex sevenzip llvm || true  # brew link conflicts on Intel runners
-for d in cmake ninja meson pkg-config autoconf automake libtool bison flex sevenzip llvm; do brew list --versions "$d" >/dev/null || { echo "ERROR: brew dependency $d missing" >&2; exit 1; }; done
-export PATH="$(brew --prefix bison)/bin:$(brew --prefix llvm)/bin:$PATH"
+# Homebrew has no bottles for Intel macOS any more, so there every missing or
+# outdated formula builds from source (Homebrew llvm alone takes hours). On
+# Intel hosts: keep what is installed, and take llvm-objcopy from llvm-mingw.
+DEPS=(cmake ninja meson pkg-config autoconf automake libtool bison flex sevenzip)
+if [[ "$(uname -m)" == "arm64" ]]; then
+    DEPS+=(llvm)
+else
+    export HOMEBREW_NO_INSTALL_UPGRADE=1 HOMEBREW_NO_AUTO_UPDATE=1
+fi
+MISSING=()
+for d in "${DEPS[@]}"; do brew list --versions "$d" >/dev/null || MISSING+=("$d"); done
+[ ${#MISSING[@]} -eq 0 ] || brew install "${MISSING[@]}" || true  # brew link conflicts on Intel runners
+for d in "${DEPS[@]}"; do brew list --versions "$d" >/dev/null || { echo "ERROR: brew dependency $d missing" >&2; exit 1; }; done
+if [[ "$(uname -m)" == "arm64" ]]; then
+    export PATH="$(brew --prefix bison)/bin:$(brew --prefix llvm)/bin:$PATH"
+else
+    "$ROOT/tools/build/setup-llvm-mingw.sh"
+    OBJBIN="$ROOT/build/.host-llvm-bin"
+    mkdir -p "$OBJBIN"
+    for t in llvm-objcopy llvm-objdump llvm-readobj; do ln -sf "$ROOT/toolchains/llvm-mingw-20260421-ucrt-macos-universal/bin/$t" "$OBJBIN/$t"; done
+    export PATH="$(brew --prefix bison)/bin:$OBJBIN:$PATH"
+fi
 
 log "Checking out submodules"
 git -C "$ROOT" submodule update --init --recursive

@@ -72,3 +72,8 @@ if [[ ! -f "$WINE/build-arm64ec/Makefile" ]]; then
 fi
 
 make -C "$WINE/build-arm64ec" -j"$JOBS" include/dwrite.h include/dwrite_3.h
+# Cross trees: DXMT's meson looks for winebuild inside each tree.
+if [[ ${#CROSS[@]} -gt 0 ]]; then
+  [[ -e "$WINE/build-arm64ec/tools/winebuild/winebuild" ]] || { rm -rf "$WINE/build-arm64ec/tools"; ln -s "$WINE/build-tools/tools" "$WINE/build-arm64ec/tools"; }
+  [[ -e "$WINE/build-macos/tools/winebuild/winebuild" ]] || { rm -rf "$WINE/build-macos/tools"; ln -s "$WINE/build-tools/tools" "$WINE/build-macos/tools"; }
+fi

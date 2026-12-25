@@ -23,7 +23,7 @@ if [[ "$(uname -m)" != "arm64" ]]; then
         --without-freetype --without-gnutls --without-gstreamer
     )
   fi
-  make -C "$WINE/build-tools" -j"$JOBS" tools/all tools/widl/all tools/winebuild/all \
+  make -C "$WINE/build-tools" -j"$JOBS" tools/all tools/widl/all tools/winebuild/all tools/winegcc/all __tooldeps__ \
     tools/wrc/all tools/wmc/all tools/sfnt2fon/all
   CROSS=(--host=aarch64-apple-darwin --with-wine-tools="$WINE/build-tools"
          CC="/usr/bin/clang -arch arm64" CXX="/usr/bin/clang++ -arch arm64")
